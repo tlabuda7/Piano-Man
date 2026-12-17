@@ -17,7 +17,22 @@
   let imported = store.get('pm.songs', []);
   let stats = store.get('pm.stats', {});
   const opts = Object.assign({ names: true, octave: true, fingers: true, lyrics: false }, store.get('pm.opts', {}));
-  const builtins = window.BUILTIN_SONGS.map(b => ({ id: b.id, song: Parsers.parseAbc(b.abc), builtin: true }));
+  // Built-in songs are either ABC text or a ready-made list of notes; an entry can also be an easier
+  // version of another one, made by keeping a single note per hand at each moment.
+  const builtins = window.BUILTIN_SONGS.map(b => {
+    if (b.abc) return { id: b.id, song: Parsers.parseAbc(b.abc), builtin: true };
+    const src = b.data || window.BUILTIN_SONGS.find(x => x.id === b.from).data;
+    let notes = src.notes.map(([m, t, d, h]) => ({ m, t, d, h }));
+    if (b.simplify) {
+      const keep = new Map();
+      for (const n of notes) {
+        const key = n.h + Math.round(n.t * 48), cur = keep.get(key);
+        if (!cur || (n.h === 'R' ? n.m > cur.m : n.m < cur.m)) keep.set(key, n);
+      }
+      notes = [...keep.values()].sort((x, y) => x.t - y.t || x.m - y.m);
+    }
+    return { id: b.id, song: { title: b.title, bpm: src.bpm, barLen: src.barLen, pickup: src.pickup, notes }, builtin: true };
+  });
   const library = () => builtins.concat(imported);
 
   // ---------- State ----------
@@ -825,9 +840,9 @@
         rr(k.x + 0.6, hitY + 3, k.w - 1.2, k.h - 4, k.black ? 1.5 : 2.5); ctx.fill();
         if (k.black && !plain) { ctx.strokeStyle = COL.ink; ctx.lineWidth = 1; ctx.stroke(); }
         const lit = targets.has(k.m) || S.flashes.has(k.m) || (S.hit.has(k.m) && S.mode === 'learn');
-        if (opts.names && (lit || (!k.black && k.m % 12 === 0)) && k.w >= 11) {
+        if (opts.names && (lit || (!k.black && k.m % 12 === 0)) && k.w >= 8) {
           ctx.fillStyle = lit ? COL.leaf : COL.dim;
-          ctx.font = (lit ? '700 ' : 'italic 500 ') + Math.min(14 * S.u, k.w * 0.6) + 'px ' + SERIF;
+          ctx.font = (lit ? '700 ' : 'italic 500 ') + Math.max(9, Math.min(14 * S.u, k.w * 0.6)) + 'px ' + SERIF;
           ctx.fillText(lit ? NAMES[k.m % 12].replace('#', '♯') : noteName(k.m), k.x + k.w / 2, hitY + k.h - (k.black ? 0 : S.inset) - 14 * S.u);
         }
       }
@@ -1088,7 +1103,7 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* app still works online */ });
 
   // Shown in Options, so it is easy to tell which version a phone has loaded.
-  $('version').textContent = 'Version 29' + (builtins[0].song.notes.some(n => n.ly) ? '' : ' (song file is out of date: close and reopen the app)');
+  $('version').textContent = 'Version 30' + (builtins[0].song.notes.some(n => n.ly) ? '' : ' (song file is out of date: close and reopen the app)');
 
   // ---------- Start ----------
   new ResizeObserver(resize).observe(cv.parentElement);
