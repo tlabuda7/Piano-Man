@@ -25,3 +25,5 @@ Built-in songs live in `songs.js` as ABC notation. Imported songs are saved only
 "Here's a Health to the Company" uses Henrik Norbeck's transcription of the traditional melody (norbeck.nu). The left-hand part was arranged for this app.
 
 "Dance of the Sugar Plum Fairy" is Tchaikovsky's piece in a piano arrangement by James Brigham, dedicated to the public domain (CC0 1.0), from the PDMX collection via vivace-music.org. The easy version is made from it by the app.
+
+"Hungarian Dance No. 5" is Brahms's piece in a piano score by PDScores, dedicated to the public domain (CC0 1.0), from the PDMX collection via vivace-music.org, with its repeats written out. The easy version is made from it by the app.
